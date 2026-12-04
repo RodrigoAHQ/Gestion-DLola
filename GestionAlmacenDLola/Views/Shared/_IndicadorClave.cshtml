@@ -1,0 +1,27 @@
+@model GestionAlmacenDLola.Helpers.PoliticaClaveOptions
+@*
+    Indicador de robustez de contraseña. Uso:
+    <partial name="_IndicadorClave" model="politica" view-data='new ViewDataDictionary(ViewData) { { "InputId", "claveInput" } }' />
+    La validación real se hace en el servidor (PoliticaClaveOptions.Validar).
+*@
+@{
+    var inputId = ViewData["InputId"] as string ?? "claveInput";
+}
+<div class="indicador-clave mt-2" data-input="@inputId"
+     data-min="@Model.LongitudMinima" data-may="@Model.RequiereMayuscula.ToString().ToLower()"
+     data-min-letra="@Model.RequiereMinuscula.ToString().ToLower()" data-num="@Model.RequiereNumero.ToString().ToLower()"
+     data-sim="@Model.RequiereSimbolo.ToString().ToLower()">
+    <div class="progress" style="height:6px">
+        <div class="progress-bar" role="progressbar" style="width:0%"></div>
+    </div>
+    <div class="d-flex justify-content-between small mt-1">
+        <span class="text-muted">Nivel: <strong class="nivel-texto">—</strong></span>
+    </div>
+    <ul class="list-unstyled small mb-0 mt-1 reglas">
+        <li data-regla="min"><i class="bi bi-circle"></i> Mínimo @Model.LongitudMinima caracteres</li>
+        @if (Model.RequiereMayuscula) { <li data-regla="may"><i class="bi bi-circle"></i> Una mayúscula</li> }
+        @if (Model.RequiereMinuscula) { <li data-regla="minLetra"><i class="bi bi-circle"></i> Una minúscula</li> }
+        @if (Model.RequiereNumero) { <li data-regla="num"><i class="bi bi-circle"></i> Un número</li> }
+        @if (Model.RequiereSimbolo) { <li data-regla="sim"><i class="bi bi-circle"></i> Un símbolo (!@@#$%...)</li> }
+    </ul>
+</div>

@@ -452,6 +452,9 @@ namespace GestionAlmacenDLola.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<DateTime?>("BloqueadoHasta")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Clave")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -465,6 +468,9 @@ namespace GestionAlmacenDLola.Migrations
                     b.Property<bool>("Estado")
                         .HasColumnType("bit");
 
+                    b.Property<int>("IntentosFallidos")
+                        .HasColumnType("int");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -474,6 +480,17 @@ namespace GestionAlmacenDLola.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("TokenRecuperacionExpira")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TokenRecuperacionHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("UltimaIpIntento")
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
 
                     b.HasKey("IdUsuario");
 
@@ -487,6 +504,7 @@ namespace GestionAlmacenDLola.Migrations
                             Clave = "admin123",
                             Correo = "admin@dlola.com",
                             Estado = true,
+                            IntentosFallidos = 0,
                             Nombre = "Admin",
                             Rol = "Administrador"
                         });

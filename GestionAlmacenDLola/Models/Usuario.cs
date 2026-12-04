@@ -38,6 +38,22 @@ namespace GestionAlmacenDLola.Models
         [Display(Name = "Rol")]
         public string Rol { get; set; } = null!;
 
+        // ── Seguridad de acceso ──
+        // Intentos fallidos consecutivos; se reinicia al iniciar sesión o al vencer el bloqueo
+        public int IntentosFallidos { get; set; } = 0;
+
+        // Fecha (UTC) hasta la que la cuenta está bloqueada; null = no bloqueada
+        public DateTime? BloqueadoHasta { get; set; }
+
+        [StringLength(45)]
+        public string? UltimaIpIntento { get; set; }
+
+        // Recuperación de contraseña: se guarda solo el hash SHA-256 del código (un solo uso)
+        [StringLength(64)]
+        public string? TokenRecuperacionHash { get; set; }
+
+        public DateTime? TokenRecuperacionExpira { get; set; }
+
         public ICollection<PedidoMaterial> PedidosMaterial { get; set; } = new List<PedidoMaterial>();
         public ICollection<IngresoMaterial> IngresosMaterial { get; set; } = new List<IngresoMaterial>();
         public ICollection<SalidaMaterial> SalidasMaterial { get; set; } = new List<SalidaMaterial>();

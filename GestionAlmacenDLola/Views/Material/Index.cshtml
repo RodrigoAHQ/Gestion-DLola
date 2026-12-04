@@ -1,4 +1,4 @@
-﻿@model IEnumerable<GestionAlmacenDLola.Models.Material>
+﻿@model PagedResult<GestionAlmacenDLola.Models.Material>
 @{
     ViewData["Title"] = "Materiales";
     bool esAdmin = Context.Session.GetString("UsuarioRol") == Roles.Administrador;
@@ -12,7 +12,10 @@
         </a>
     }
 </div>
-<div class="card">
+
+<partial name="_BuscadorLista" model="Model" view-data='new ViewDataDictionary(ViewData) { { "MostrarOrden", true } }' />
+
+<div class="card lista-paginada">
     <div class="card-body p-0">
         <table class="table table-hover mb-0">
             <thead>
@@ -32,7 +35,16 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var m in Model)
+                @if (!Model.Items.Any())
+                {
+                    <tr>
+                        <td colspan="@(esAdmin ? 9 : 8)" class="text-center text-muted py-4">
+                            <i class="bi bi-inbox fs-3 d-block mb-1"></i>
+                            @(string.IsNullOrEmpty(Model.Search) ? "No hay materiales registrados." : $"No se encontraron materiales para \"{Model.Search}\".")
+                        </td>
+                    </tr>
+                }
+                @foreach (var m in Model.Items)
                 {
                     <tr class="@(m.StockActual <= m.StockMinimo && m.Estado ? "stock-low" : "")">
                         <td>@m.IdMaterial</td>
@@ -63,4 +75,7 @@
         </table>
     </div>
 </div>
+
+<partial name="_Paginacion" model="Model" view-data='new ViewDataDictionary(ViewData) { { "Etiqueta", "productos" } }' />
+
 <partial name="_ModalConfirmacion" />

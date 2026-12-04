@@ -1,0 +1,50 @@
+@model GestionAlmacenDLola.ViewModels.RestablecerClaveViewModel
+@{
+    Layout = "_LayoutAuth";
+    ViewData["Title"] = "Restablecer contraseña";
+    var politica = (GestionAlmacenDLola.Helpers.PoliticaClaveOptions)ViewBag.Politica;
+}
+<h6 class="fw-semibold mb-1"><i class="bi bi-shield-check me-1"></i> Restablecer contraseña</h6>
+
+@if (TempData["Info"] != null)
+{
+    <div class="alert alert-info py-2 small">@TempData["Info"]</div>
+}
+
+<form asp-action="RestablecerClave" method="post" autocomplete="off">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+    <div class="mb-2">
+        <label asp-for="Correo" class="form-label fw-semibold small mb-1"></label>
+        <input asp-for="Correo" class="form-control form-control-sm" />
+        <span asp-validation-for="Correo" class="text-danger small"></span>
+    </div>
+    <div class="mb-2">
+        <label asp-for="Codigo" class="form-label fw-semibold small mb-1"></label>
+        <input asp-for="Codigo" class="form-control text-uppercase" maxlength="8" placeholder="Ej. K7M2Q9XA" style="letter-spacing:3px" />
+        <span asp-validation-for="Codigo" class="text-danger small"></span>
+    </div>
+    <div class="mb-2">
+        <label asp-for="NuevaClave" class="form-label fw-semibold small mb-1"></label>
+        <div class="input-group">
+            <input asp-for="NuevaClave" type="password" class="form-control" id="nuevaClave" autocomplete="new-password" />
+            <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('nuevaClave', this)"><i class="bi bi-eye"></i></button>
+        </div>
+        <span asp-validation-for="NuevaClave" class="text-danger small"></span>
+        <partial name="_IndicadorClave" model="politica" view-data='new ViewDataDictionary(ViewData) { { "InputId", "nuevaClave" } }' />
+    </div>
+    <div class="mb-3">
+        <label asp-for="ConfirmarClave" class="form-label fw-semibold small mb-1"></label>
+        <div class="input-group">
+            <input asp-for="ConfirmarClave" type="password" class="form-control" id="confirmarClave" autocomplete="new-password" />
+            <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('confirmarClave', this)"><i class="bi bi-eye"></i></button>
+        </div>
+        <span asp-validation-for="ConfirmarClave" class="text-danger small"></span>
+    </div>
+    <button type="submit" class="btn btn-login text-white w-100 py-2"><i class="bi bi-check2-circle me-1"></i> Cambiar contraseña</button>
+</form>
+
+<div class="d-flex justify-content-between mt-3 small">
+    <a asp-action="Login" class="link-dlola"><i class="bi bi-arrow-left"></i> Volver al login</a>
+    <a asp-action="RecuperarClave" class="link-dlola">Solicitar nuevo código</a>
+</div>

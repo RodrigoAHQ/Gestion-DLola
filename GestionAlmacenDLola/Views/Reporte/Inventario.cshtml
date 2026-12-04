@@ -1,4 +1,4 @@
-﻿@model IEnumerable<GestionAlmacenDLola.Models.Material>
+﻿@model PagedResult<GestionAlmacenDLola.Models.Material>
 @{
     ViewData["Title"] = "Reporte - Inventario General";
 }
@@ -8,7 +8,8 @@
         <i class="bi bi-printer me-1"></i> Imprimir
     </button>
 </div>
-<div class="card">
+<partial name="_BuscadorLista" model="Model" />
+<div class="card lista-paginada">
     <div class="card-body p-0">
         <table class="table table-sm table-hover mb-0">
             <thead>
@@ -23,7 +24,11 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var m in Model)
+                @if (!Model.Items.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4"><i class="bi bi-inbox fs-3 d-block mb-1"></i> No se encontraron productos.</td></tr>
+                }
+                @foreach (var m in Model.Items)
                 {
                     <tr class="@(m.StockActual <= m.StockMinimo ? "table-warning" : "")">
                         <td>@m.Nombre</td>
@@ -48,6 +53,7 @@
         </table>
     </div>
 </div>
+<partial name="_Paginacion" model="Model" view-data='new ViewDataDictionary(ViewData) { { "Etiqueta", "productos" } }' />
 <div class="mt-3">
     <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i> Volver</a>
 </div>

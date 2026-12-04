@@ -14,12 +14,64 @@ namespace GestionAlmacenDLola.Controllers
         public MaterialController(AppDbContext context) { _context = context; }
 
         [AutorizarRol(Roles.Administrador, Roles.JefeAlmacen, Roles.JefeProduccion, Roles.InspectorCalidad)]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int page = 1, int pageSize = 10, string? search = null,
+                                               string? sortBy = null, string? sortDir = null)
         {
-            var materiales = await _context.Materiales
-                .Include(m => m.MarcaMaterial).Include(m => m.TipoMaterial).Include(m => m.Presentacion)
-                .OrderBy(m => m.Nombre).ToListAsync();
-            return View(materiales);
+            var resultado = await ConsultaMateriales(search, sortBy, sortDir)
+                .AsNoTracking()
+                .ToPagedResultAsync(page, pageSize);
+            resultado.Search = search;
+            resultado.SortBy = sortBy;
+            resultado.SortDir = sortDir;
+            return View(resultado);
+        }
+
+        // Endpoint JSON: GET /Material/Listar?page=1&pageSize=10&search=&sortBy=nombre&sortDir=asc
+        [AutorizarRol(Roles.Administrador, Roles.JefeAlmacen, Roles.JefeProduccion, Roles.InspectorCalidad)]
+        public async Task<IActionResult> Listar(int page = 1, int pageSize = 10, string? search = null,
+                                                string? sortBy = null, string? sortDir = null)
+        {
+            var r = await ConsultaMateriales(search, sortBy, sortDir)
+                .Select(m => new
+                {
+                    m.IdMaterial,
+                    m.Nombre,
+                    Marca = m.MarcaMaterial!.NombreMarca,
+                    Tipo = m.TipoMaterial!.NombreTipo,
+                    Presentacion = m.Presentacion!.NombrePresentacion,
+                    m.StockActual,
+                    m.StockMinimo,
+                    m.Estado
+                })
+                .ToPagedResultAsync(page, pageSize);
+            return Json(new { items = r.Items, totalItems = r.TotalItems, page = r.Page, pageSize = r.PageSize, totalPages = r.TotalPages });
+        }
+
+        private IQueryable<Material> ConsultaMateriales(string? search, string? sortBy, string? sortDir)
+        {
+            IQueryable<Material> q = _context.Materiales
+                .Include(m => m.MarcaMaterial)
+                .Include(m => m.TipoMaterial)
+                .Include(m => m.Presentacion);
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var s = search.Trim();
+                q = q.Where(m => m.Nombre.Contains(s)
+                              || m.MarcaMaterial!.NombreMarca.Contains(s)
+                              || m.TipoMaterial!.NombreTipo.Contains(s));
+            }
+
+            bool desc = string.Equals(sortDir, "desc", StringComparison.OrdinalIgnoreCase);
+            // Orden con desempate por Id para que la paginación sea estable
+            return (sortBy?.ToLower()) switch
+            {
+                "id" => desc ? q.OrderByDescending(m => m.IdMaterial) : q.OrderBy(m => m.IdMaterial),
+                "stock" => desc ? q.OrderByDescending(m => m.StockActual).ThenBy(m => m.IdMaterial)
+                                : q.OrderBy(m => m.StockActual).ThenBy(m => m.IdMaterial),
+                _ => desc ? q.OrderByDescending(m => m.Nombre).ThenBy(m => m.IdMaterial)
+                          : q.OrderBy(m => m.Nombre).ThenBy(m => m.IdMaterial),
+            };
         }
 
         [AutorizarRol(Roles.Administrador)]

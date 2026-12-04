@@ -1,119 +1,141 @@
 ﻿@model GestionAlmacenDLola.ViewModels.LoginViewModel
+@inject GestionAlmacenDLola.Services.RecaptchaService Recaptcha
 @{
-    Layout = null;
+    Layout = "_LayoutAuth";
+    ViewData["Title"] = "Iniciar Sesión";
+    int? segundosBloqueo = ViewBag.SegundosBloqueo as int?;
+    int? intentosRestantes = ViewBag.IntentosRestantes as int?;
 }
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="utf-8" />
-    <title>Iniciar Sesión — Almacén D'Lola</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet" />
-    <style>
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: url('/img/fondo-login.webp') center center / cover no-repeat;
-            font-family: 'Segoe UI', system-ui, sans-serif;
-        }
-            /* Velo oscuro: sin esto, cualquier foto de fondo puede hacer ilegible el texto */
-            body::before {
-                content: "";
-                position: fixed;
-                inset: 0;
-                background: rgba(40, 26, 13, 0.45);
-                z-index: 1;
-            }
+@section Head {
+    <script src="https://www.google.com/recaptcha/api.js?hl=es" async defer></script>
+}
 
-        .login-card {
-            position: relative;
-            z-index: 2;
-            max-width: 420px;
-            width: 100%;
-            border-radius: 14px;
-            padding: 40px;
-            background: rgba(255, 250, 244, 0.93);
-            box-shadow: 0 12px 40px rgba(0,0,0,.35);
-        }
+@if (TempData["Info"] != null)
+{
+    <div class="alert alert-success py-2 small"><i class="bi bi-check-circle me-1"></i> @TempData["Info"]</div>
+}
 
-            .login-card img.logo {
-                max-height: 90px;
-                margin-bottom: 12px;
-            }
+@if (segundosBloqueo > 0)
+{
+    <div id="alertaBloqueo" class="alert alert-danger py-2 small text-center">
+        <i class="bi bi-lock-fill me-1"></i> Cuenta bloqueada temporalmente por exceso de intentos fallidos.<br />
+        Podrás intentarlo de nuevo en <strong id="cuentaRegresiva" class="fs-5">--:--</strong>
+    </div>
+}
 
-        .logo-title {
-            color: #4A3222;
-            font-weight: 800;
-            font-size: 1.4rem;
-        }
+<form asp-action="Login" method="post" id="formLogin" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
 
-        .btn-login {
-            background: #8B5E3C;
-            border-color: #8B5E3C;
-            border-radius: 10px;
-        }
+    @if (intentosRestantes != null)
+    {
+        <div class="alert alert-warning py-2 small"><i class="bi bi-exclamation-triangle me-1"></i> Intentos restantes: <strong>@intentosRestantes</strong></div>
+    }
 
-            .btn-login:hover {
-                background: #6B4226;
-                border-color: #6B4226;
-            }
-
-        .input-group-text {
-            background: #F3E8DA;
-            border-color: #D9C7AE;
-            color: #6B4226;
-        }
-
-        .form-control {
-            border-color: #D9C7AE;
-        }
-
-            .form-control:focus {
-                border-color: #8B5E3C;
-                box-shadow: 0 0 0 .2rem rgba(139,94,60,.15);
-            }
-    </style>
-</head>
-<body>
-    <div class="login-card text-center">
-        <img src="/img/logo-dlola.webp" alt="Logo D'Lola" class="logo" />
-        <div class="logo-title">Almacén D'Lola</div>
-        <p class="text-muted small mb-4">Sistema de Gestión de Almacén</p>
-
-        <form asp-action="Login" method="post" class="text-start">
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
-
-            <div class="mb-3">
-                <label asp-for="Correo" class="form-label fw-semibold"></label>
-                <div class="input-group">
-                    <span class="input-group-text"><i class="bi bi-envelope"></i></span>
-                    <input asp-for="Correo" class="form-control" placeholder="correo@dlola.com" />
-                </div>
-                <span asp-validation-for="Correo" class="text-danger small"></span>
+    <fieldset id="camposLogin">
+        <div class="mb-3">
+            <label asp-for="Correo" class="form-label fw-semibold"></label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                <input asp-for="Correo" class="form-control" placeholder="correo@dlola.com" autocomplete="username" />
             </div>
+            <span asp-validation-for="Correo" class="text-danger small"></span>
+        </div>
 
-            <div class="mb-4">
-                <label asp-for="Clave" class="form-label fw-semibold"></label>
-                <div class="input-group">
-                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
-                    <input asp-for="Clave" type="password" class="form-control" id="claveLogin" placeholder="Contraseña" />
-                    <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('claveLogin', this)">
-                        <i class="bi bi-eye"></i>
-                    </button>
-                </div>
-                <span asp-validation-for="Clave" class="text-danger small"></span>
+        <div class="mb-2">
+            <label asp-for="Clave" class="form-label fw-semibold"></label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                <input asp-for="Clave" type="password" class="form-control" id="claveLogin" placeholder="Contraseña" autocomplete="current-password" />
+                <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('claveLogin', this)" title="Mostrar/ocultar">
+                    <i class="bi bi-eye"></i>
+                </button>
             </div>
+            <span asp-validation-for="Clave" class="text-danger small"></span>
+        </div>
 
-            <button type="submit" class="btn btn-login text-white w-100 py-2">
+        <div class="d-flex justify-content-between align-items-center mb-3 small">
+            <div class="form-check mb-0">
+                <input asp-for="Recordarme" class="form-check-input" />
+                <label asp-for="Recordarme" class="form-check-label" title="Solo se recuerda tu correo, nunca la contraseña"></label>
+            </div>
+            <a asp-action="RecuperarClave" class="link-dlola">¿Olvidaste tu contraseña?</a>
+        </div>
+
+        <div class="d-flex justify-content-center mb-3">
+            <div class="g-recaptcha" data-sitekey="@Recaptcha.SiteKey"
+                 data-callback="captchaCompletado" data-expired-callback="captchaExpirado"></div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" id="btnLogin" class="btn btn-login text-white flex-grow-1 py-2" disabled>
                 <i class="bi bi-box-arrow-in-right me-1"></i> Iniciar Sesión
             </button>
-        </form>
-    </div>
+            <button type="button" class="btn btn-outline-secondary py-2" onclick="limpiarLogin()">Cancelar</button>
+        </div>
+    </fieldset>
+</form>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="/js/site.js"></script>
-</body>
-</html>
+<div class="text-center mt-3 small">
+    <a href="#" class="link-dlola" data-bs-toggle="modal" data-bs-target="#modalPrivacidad">
+        <i class="bi bi-shield-lock me-1"></i>Declaratoria de privacidad
+    </a>
+</div>
+
+<partial name="_DeclaratoriaPrivacidad" />
+
+@section Scripts {
+    <script>
+        let captchaOk = false;
+        let bloqueado = false;
+
+        function actualizarBoton() {
+            document.getElementById('btnLogin').disabled = !captchaOk || bloqueado;
+        }
+        function captchaCompletado() { captchaOk = true; actualizarBoton(); }
+        function captchaExpirado() { captchaOk = false; actualizarBoton(); }
+
+        function limpiarLogin() {
+            document.getElementById('Correo').value = '';
+            document.getElementById('claveLogin').value = '';
+            document.getElementById('Recordarme').checked = false;
+            document.querySelectorAll('#formLogin .alert, #formLogin .text-danger').forEach(e => e.textContent = '');
+            document.querySelectorAll('#formLogin .alert').forEach(e => e.classList.add('d-none'));
+            if (window.grecaptcha) grecaptcha.reset();
+            captchaOk = false;
+            actualizarBoton();
+        }
+
+        // C. Temporizador de bloqueo (mm:ss). El servidor también rechaza los intentos durante el bloqueo.
+        (function () {
+            let restante = @(segundosBloqueo ?? 0);
+            if (restante <= 0) return;
+            bloqueado = true;
+            const campos = document.getElementById('camposLogin');
+            const reloj = document.getElementById('cuentaRegresiva');
+            campos.disabled = true;
+            actualizarBoton();
+
+            function pintar() {
+                const m = String(Math.floor(restante / 60)).padStart(2, '0');
+                const s = String(restante % 60).padStart(2, '0');
+                reloj.textContent = m + ':' + s;
+            }
+            pintar();
+            const timer = setInterval(function () {
+                restante--;
+                if (restante <= 0) {
+                    clearInterval(timer);
+                    bloqueado = false;
+                    campos.disabled = false;
+                    document.getElementById('alertaBloqueo').className = 'alert alert-success py-2 small text-center';
+                    document.getElementById('alertaBloqueo').innerHTML = '<i class="bi bi-unlock me-1"></i> Ya puedes volver a intentarlo.';
+                    if (window.grecaptcha) grecaptcha.reset();
+                    captchaOk = false;
+                    actualizarBoton();
+                    return;
+                }
+                pintar();
+            }, 1000);
+        })();
+    </script>
+}

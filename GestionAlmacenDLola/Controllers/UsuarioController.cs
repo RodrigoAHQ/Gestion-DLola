@@ -4,6 +4,7 @@ using GestionAlmacenDLola.Helpers;
 using GestionAlmacenDLola.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace GestionAlmacenDLola.Controllers
 {
@@ -11,7 +12,12 @@ namespace GestionAlmacenDLola.Controllers
     public class UsuarioController : Controller
     {
         private readonly AppDbContext _context;
-        public UsuarioController(AppDbContext context) { _context = context; }
+        private readonly PoliticaClaveOptions _politica;
+        public UsuarioController(AppDbContext context, IOptions<SeguridadOptions> seg)
+        {
+            _context = context;
+            _politica = seg.Value.PoliticaClave;
+        }
 
         public async Task<IActionResult> Index()
         {
@@ -31,6 +37,7 @@ namespace GestionAlmacenDLola.Controllers
 
         public IActionResult Create()
         {
+            ViewBag.Politica = _politica;
             ViewBag.Roles = Roles.Todos.Where(r => r != Roles.Administrador).ToList();
             return View();
         }
@@ -50,15 +57,26 @@ namespace GestionAlmacenDLola.Controllers
             if (await _context.Usuarios.AnyAsync(u => u.Correo == usuario.Correo))
                 ModelState.AddModelError("Correo", "Ya existe un usuario registrado con este correo.");
 
+            var errores = _politica.Validar(usuario.Clave);
+            if (errores.Count > 0)
+                ModelState.AddModelError("Clave", _politica.MensajeError(errores));
+
             if (ModelState.IsValid)
             {
                 usuario.Estado = true;
+                usuario.Clave = PasswordHelper.Hash(usuario.Clave);
+                usuario.IntentosFallidos = 0;
+                usuario.BloqueadoHasta = null;
+                usuario.UltimaIpIntento = null;
+                usuario.TokenRecuperacionHash = null;
+                usuario.TokenRecuperacionExpira = null;
                 _context.Usuarios.Add(usuario);
                 await _context.SaveChangesAsync();
                 TempData["Success"] = "Usuario registrado correctamente.";
                 return RedirectToAction(nameof(Index));
             }
 
+            ViewBag.Politica = _politica;
             ViewBag.Roles = Roles.Todos.Where(r => r != Roles.Administrador).ToList();
             return View(usuario);
         }
@@ -67,6 +85,7 @@ namespace GestionAlmacenDLola.Controllers
         {
             var u = await _context.Usuarios.FindAsync(id);
             if (u == null) return NotFound();
+            ViewBag.Politica = _politica;
             ViewBag.Roles = Roles.Todos.Where(r => r != Roles.Administrador).ToList();
             return View(u);
         }
@@ -77,7 +96,7 @@ namespace GestionAlmacenDLola.Controllers
         {
             if (id != usuario.IdUsuario) return NotFound();
 
-            var original = await _context.Usuarios.AsNoTracking().FirstOrDefaultAsync(u => u.IdUsuario == id);
+            var original = await _context.Usuarios.FirstOrDefaultAsync(u => u.IdUsuario == id);
             if (original == null) return NotFound();
 
             ModelState.Remove("PedidosMaterial");
@@ -86,11 +105,20 @@ namespace GestionAlmacenDLola.Controllers
             ModelState.Remove("Reportes");
 
             // Si dejaron la clave en blanco, conservamos la actual (no la pisamos)
-            if (string.IsNullOrWhiteSpace(usuario.Clave))
+            bool cambiaClave = !string.IsNullOrWhiteSpace(usuario.Clave);
+            if (!cambiaClave)
             {
                 ModelState.Remove("Clave");
-                usuario.Clave = original.Clave;
             }
+            else
+            {
+                var errores = _politica.Validar(usuario.Clave);
+                if (errores.Count > 0)
+                    ModelState.AddModelError("Clave", _politica.MensajeError(errores));
+            }
+
+            if (await _context.Usuarios.AnyAsync(u => u.Correo == usuario.Correo && u.IdUsuario != id))
+                ModelState.AddModelError("Correo", "Ya existe un usuario registrado con este correo.");
 
             if (original.Rol == Roles.Administrador && usuario.Rol != Roles.Administrador)
                 ModelState.AddModelError("Rol", "No se puede cambiar el rol de un Administrador desde aquí.");
@@ -99,12 +127,27 @@ namespace GestionAlmacenDLola.Controllers
 
             if (ModelState.IsValid)
             {
-                _context.Update(usuario);
+                // Solo se actualizan los campos editables (no se pisan los campos de seguridad)
+                original.Nombre = usuario.Nombre;
+                original.Apellido = usuario.Apellido;
+                original.Correo = usuario.Correo;
+                original.Rol = usuario.Rol;
+                if (cambiaClave)
+                {
+                    // El Administrador cambia la contraseña: se guarda con hash y se desbloquea la cuenta
+                    original.Clave = PasswordHelper.Hash(usuario.Clave);
+                    original.IntentosFallidos = 0;
+                    original.BloqueadoHasta = null;
+                    original.TokenRecuperacionHash = null;
+                    original.TokenRecuperacionExpira = null;
+                }
                 await _context.SaveChangesAsync();
                 TempData["Success"] = "Usuario actualizado correctamente.";
                 return RedirectToAction(nameof(Index));
             }
 
+            usuario.Clave = "";
+            ViewBag.Politica = _politica;
             ViewBag.Roles = Roles.Todos.Where(r => r != Roles.Administrador).ToList();
             return View(usuario);
         }

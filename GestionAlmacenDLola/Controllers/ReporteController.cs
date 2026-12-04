@@ -19,17 +19,24 @@ namespace GestionAlmacenDLola.Controllers
         }
 
         [AutorizarRol(Roles.Administrador, Roles.JefeAlmacen, Roles.JefeProduccion, Roles.InspectorCalidad)]
-        public async Task<IActionResult> Inventario()
+        public async Task<IActionResult> Inventario(int page = 1, int pageSize = 10, string? search = null)
         {
-            var materiales = await _context.Materiales
+            var query = _context.Materiales
                 .Include(m => m.MarcaMaterial)
                 .Include(m => m.TipoMaterial)
                 .Include(m => m.Presentacion)
-                .Where(m => m.Estado)
-                .OrderBy(m => m.Nombre)
-                .ToListAsync();
-            await GuardarReporte("Inventario General");
-            return View(materiales);
+                .Where(m => m.Estado);
+            query = FiltrarMateriales(query, search);
+
+            var resultado = await query
+                .OrderBy(m => m.Nombre).ThenBy(m => m.IdMaterial)
+                .AsNoTracking()
+                .ToPagedResultAsync(page, pageSize);
+            resultado.Search = search;
+
+            // Se registra el reporte solo al generarlo (página 1), no en cada cambio de página
+            if (page <= 1) await GuardarReporte("Inventario General");
+            return View(resultado);
         }
 
         [AutorizarRol(Roles.Administrador, Roles.JefeAlmacen)]
@@ -66,16 +73,32 @@ namespace GestionAlmacenDLola.Controllers
         }
 
         [AutorizarRol(Roles.Administrador, Roles.JefeAlmacen, Roles.JefeProduccion)]
-        public async Task<IActionResult> BajoStock()
+        public async Task<IActionResult> BajoStock(int page = 1, int pageSize = 10, string? search = null)
         {
-            var materiales = await _context.Materiales
+            var query = _context.Materiales
+                .Include(m => m.MarcaMaterial)
                 .Include(m => m.TipoMaterial)
                 .Include(m => m.Presentacion)
-                .Where(m => m.Estado && m.StockActual <= m.StockMinimo)
-                .OrderBy(m => m.StockActual)
-                .ToListAsync();
-            await GuardarReporte("Materiales con Bajo Stock");
-            return View(materiales);
+                .Where(m => m.Estado && m.StockActual <= m.StockMinimo);
+            query = FiltrarMateriales(query, search);
+
+            var resultado = await query
+                .OrderBy(m => m.StockActual).ThenBy(m => m.IdMaterial)
+                .AsNoTracking()
+                .ToPagedResultAsync(page, pageSize);
+            resultado.Search = search;
+
+            if (page <= 1) await GuardarReporte("Materiales con Bajo Stock");
+            return View(resultado);
+        }
+
+        private static IQueryable<Material> FiltrarMateriales(IQueryable<Material> query, string? search)
+        {
+            if (string.IsNullOrWhiteSpace(search)) return query;
+            var s = search.Trim();
+            return query.Where(m => m.Nombre.Contains(s)
+                                 || m.MarcaMaterial!.NombreMarca.Contains(s)
+                                 || m.TipoMaterial!.NombreTipo.Contains(s));
         }
 
         private async Task GuardarReporte(string tipo)

@@ -197,3 +197,12 @@ body {
         background: #fff !important;
     }
 }
+
+/* ===== Paginación reutilizable ===== */
+.lista-paginada { transition: opacity .15s; }
+.lista-paginada.cargando { opacity: .45; pointer-events: none; }
+.pagination .page-item.active .page-link { background-color: #8B5E3C; border-color: #8B5E3C; }
+.pagination .page-link { color: #6B4226; }
+@media print {
+    .paginacion nav, .paginacion select, .paginacion label, form[method="get"] { display: none !important; }
+}

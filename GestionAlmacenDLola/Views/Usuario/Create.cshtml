@@ -38,12 +38,14 @@
                 <div class="col-12">
                     <label asp-for="Clave" class="form-label"></label>
                     <div class="input-group">
-                        <input asp-for="Clave" type="password" class="form-control" id="claveInput" />
+                        <input asp-for="Clave" type="password" class="form-control" id="claveInput" autocomplete="new-password" />
                         <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('claveInput', this)">
                             <i class="bi bi-eye"></i>
                         </button>
                     </div>
                     <span asp-validation-for="Clave" class="text-danger small"></span>
+                    <partial name="_IndicadorClave" model="(GestionAlmacenDLola.Helpers.PoliticaClaveOptions)ViewBag.Politica"
+                             view-data='new ViewDataDictionary(ViewData) { { "InputId", "claveInput" } }' />
                 </div>
             </div>
             <div class="mt-4 d-flex gap-2">

@@ -1,0 +1,86 @@
+@model GestionAlmacenDLola.Helpers.IPaginado
+@*
+    Componente reutilizable de paginación.
+    Uso: <partial name="_Paginacion" model="Model" view-data='new ViewDataDictionary(ViewData) { { "Etiqueta", "productos" } }' />
+    Conserva todos los parámetros de la URL actual (search, sortBy, sortDir, filtros...) y solo cambia page/pageSize.
+*@
+@{
+    var etiqueta = ViewData["Etiqueta"] as string ?? "registros";
+    var query = Context.Request.Query;
+
+    string UrlPagina(int page, int? pageSize = null)
+    {
+        var valores = new Dictionary<string, string?>();
+        foreach (var kv in query)
+        {
+            if (kv.Key.Equals("page", StringComparison.OrdinalIgnoreCase) ||
+                kv.Key.Equals("pageSize", StringComparison.OrdinalIgnoreCase)) continue;
+            valores[kv.Key] = kv.Value.ToString();
+        }
+        valores["page"] = page.ToString();
+        valores["pageSize"] = (pageSize ?? Model.PageSize).ToString();
+        return Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(Context.Request.Path, valores);
+    }
+
+    // Números visibles: primera, última y 2 alrededor de la actual; el resto se reemplaza por "…"
+    var paginas = new List<int?>();
+    for (int i = 1; i <= Model.TotalPages; i++)
+    {
+        if (i == 1 || i == Model.TotalPages || Math.Abs(i - Model.Page) <= 2)
+            paginas.Add(i);
+        else if (paginas.Count > 0 && paginas[^1] != null)
+            paginas.Add(null);
+    }
+}
+
+<div class="paginacion d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+    <div class="small text-muted">
+        Mostrando <strong>@Model.Desde–@Model.Hasta</strong> de <strong>@Model.TotalItems</strong> @etiqueta
+        <span class="paginacion-cargando d-none ms-2"><span class="spinner-border spinner-border-sm"></span> Cargando…</span>
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav aria-label="Paginación">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                    <a class="page-link" href="@UrlPagina(1)" title="Primera página">&laquo;</a>
+                </li>
+                <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                    <a class="page-link" href="@UrlPagina(Math.Max(1, Model.Page - 1))">Anterior</a>
+                </li>
+                @foreach (var p in paginas)
+                {
+                    if (p == null)
+                    {
+                        <li class="page-item disabled"><span class="page-link">…</span></li>
+                    }
+                    else
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link" href="@UrlPagina(p.Value)">@p</a>
+                        </li>
+                    }
+                }
+                <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                    <a class="page-link" href="@UrlPagina(Math.Min(Model.TotalPages, Model.Page + 1))">Siguiente</a>
+                </li>
+                <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                    <a class="page-link" href="@UrlPagina(Model.TotalPages)" title="Última página">&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    }
+
+    <div class="d-flex align-items-center gap-1 small">
+        <label for="selPageSize" class="text-muted">Por página:</label>
+        <select id="selPageSize" class="form-select form-select-sm w-auto"
+                onchange="mostrarCargandoLista(this); window.location.href = this.value;">
+            @foreach (var tam in GestionAlmacenDLola.Helpers.PagedResult<object>.TamanosPermitidos)
+            {
+                @* Al cambiar el tamaño se vuelve a la página 1 *@
+                <option value="@UrlPagina(1, tam)" selected="@(tam == Model.PageSize)">@tam</option>
+            }
+        </select>
+    </div>
+</div>

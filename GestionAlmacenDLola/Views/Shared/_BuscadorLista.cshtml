@@ -1,0 +1,41 @@
+@model GestionAlmacenDLola.Helpers.IPaginado
+@*
+    Buscador reutilizable para listas paginadas (GET). Al buscar u ordenar se vuelve a la página 1
+    (no se envía "page") y se conserva el tamaño de página.
+    ViewData["MostrarOrden"] = true  -> muestra el selector de orden (nombre / stock / id).
+*@
+@{
+    bool mostrarOrden = ViewData["MostrarOrden"] as bool? ?? false;
+    var orden = $"{Model.SortBy ?? "nombre"}|{Model.SortDir ?? "asc"}";
+}
+<form method="get" class="row g-2 align-items-center mb-3" onsubmit="mostrarCargandoLista(this)">
+    <input type="hidden" name="pageSize" value="@Model.PageSize" />
+    <input type="hidden" name="sortBy" id="hidSortBy" value="@Model.SortBy" />
+    <input type="hidden" name="sortDir" id="hidSortDir" value="@Model.SortDir" />
+    <div class="col-sm-6 col-md-5">
+        <div class="input-group input-group-sm">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="search" name="search" value="@Model.Search" class="form-control" placeholder="Buscar por nombre, marca o tipo..." />
+        </div>
+    </div>
+    @if (mostrarOrden)
+    {
+        <div class="col-auto">
+            <select class="form-select form-select-sm" aria-label="Ordenar por"
+                    onchange="var v=this.value.split('|');document.getElementById('hidSortBy').value=v[0];document.getElementById('hidSortDir').value=v[1];this.form.requestSubmit();">
+                <option value="nombre|asc" selected="@(orden == "nombre|asc")">Nombre (A-Z)</option>
+                <option value="nombre|desc" selected="@(orden == "nombre|desc")">Nombre (Z-A)</option>
+                <option value="stock|asc" selected="@(orden == "stock|asc")">Stock (menor a mayor)</option>
+                <option value="stock|desc" selected="@(orden == "stock|desc")">Stock (mayor a menor)</option>
+                <option value="id|asc" selected="@(orden == "id|asc")">Código (#)</option>
+            </select>
+        </div>
+    }
+    <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-outline-secondary">Buscar</button>
+        @if (!string.IsNullOrEmpty(Model.Search))
+        {
+            <a href="@Context.Request.Path?pageSize=@Model.PageSize" class="btn btn-sm btn-link">Limpiar</a>
+        }
+    </div>
+</form>

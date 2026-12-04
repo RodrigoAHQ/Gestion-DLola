@@ -1,0 +1,25 @@
+@model GestionAlmacenDLola.ViewModels.RecuperarClaveViewModel
+@{
+    Layout = "_LayoutAuth";
+    ViewData["Title"] = "Recuperar contraseña";
+}
+<h6 class="fw-semibold mb-1"><i class="bi bi-key me-1"></i> Recuperar contraseña</h6>
+<p class="small text-muted">Ingresa tu correo y te enviaremos un código de verificación temporal de un solo uso.</p>
+
+<form asp-action="RecuperarClave" method="post">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+    <div class="mb-3">
+        <label asp-for="Correo" class="form-label fw-semibold"></label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+            <input asp-for="Correo" class="form-control" placeholder="correo@dlola.com" />
+        </div>
+        <span asp-validation-for="Correo" class="text-danger small"></span>
+    </div>
+    <button type="submit" class="btn btn-login text-white w-100 py-2"><i class="bi bi-send me-1"></i> Enviar código</button>
+</form>
+
+<div class="d-flex justify-content-between mt-3 small">
+    <a asp-action="Login" class="link-dlola"><i class="bi bi-arrow-left"></i> Volver al login</a>
+    <a asp-action="RestablecerClave" class="link-dlola">Ya tengo un código</a>
+</div>

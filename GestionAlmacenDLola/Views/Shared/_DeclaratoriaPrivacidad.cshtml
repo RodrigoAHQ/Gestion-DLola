@@ -1,0 +1,47 @@
+@*
+    Declaratoria de privacidad (modal). Para editar el texto, modifica solo el contenido de .modal-body.
+    Se abre con: data-bs-toggle="modal" data-bs-target="#modalPrivacidad"
+*@
+<div class="modal fade" id="modalPrivacidad" tabindex="-1" aria-labelledby="modalPrivacidadTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-lg">
+        <div class="modal-content text-start">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalPrivacidadTitulo"><i class="bi bi-shield-lock me-2"></i>Declaratoria de privacidad</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body small">
+                <p>
+                    <strong>Almacén D'Lola</strong> (en adelante, “la Empresa”) es responsable del tratamiento de los datos
+                    personales registrados en el Sistema de Gestión de Almacén, conforme a la normativa vigente de
+                    protección de datos personales (en el Perú, la Ley N.° 29733 y su Reglamento).
+                </p>
+
+                <h6 class="fw-semibold mt-3">1. Datos que recopilamos</h6>
+                <p>Nombre, apellido, correo electrónico, rol asignado, contraseña (almacenada únicamente cifrada mediante hash),
+                    registros de acceso (fecha, hora y dirección IP) y las operaciones realizadas en el sistema.</p>
+
+                <h6 class="fw-semibold mt-3">2. Finalidad</h6>
+                <p>Los datos se utilizan exclusivamente para identificar a los usuarios, controlar el acceso según su rol,
+                    registrar la trazabilidad de ingresos, salidas, pedidos y control de calidad, y proteger las cuentas
+                    frente a accesos no autorizados.</p>
+
+                <h6 class="fw-semibold mt-3">3. Medidas de seguridad</h6>
+                <p>Las contraseñas se guardan con algoritmos de hash con salt; el acceso está protegido con verificación
+                    CAPTCHA, límite de intentos y bloqueo temporal. Solo el personal autorizado puede consultar la información.</p>
+
+                <h6 class="fw-semibold mt-3">4. Conservación y confidencialidad</h6>
+                <p>Los datos se conservan mientras exista la relación laboral o sean necesarios para fines de auditoría.
+                    No se ceden ni comparten con terceros, salvo obligación legal.</p>
+
+                <h6 class="fw-semibold mt-3">5. Derechos del titular</h6>
+                <p>Puede ejercer sus derechos de acceso, rectificación, cancelación y oposición (ARCO) solicitándolo al
+                    Administrador del sistema.</p>
+
+                <p class="text-muted mt-3 mb-0">Al iniciar sesión, el usuario declara conocer y aceptar esta declaratoria.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>

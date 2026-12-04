@@ -46,12 +46,15 @@
                     <label class="form-label">Contraseña</label>
                     <div class="input-group">
                         <input type="password" name="Clave" class="form-control" id="claveEdit"
-                               placeholder="Dejar en blanco para no cambiar la contraseña" />
+                               placeholder="Dejar en blanco para no cambiar la contraseña" autocomplete="new-password" />
                         <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('claveEdit', this)">
                             <i class="bi bi-eye"></i>
                         </button>
                     </div>
-                    <div class="form-text text-muted">Solo escribe aquí si deseas cambiarla.</div>
+                    <span asp-validation-for="Clave" class="text-danger small"></span>
+                    <div class="form-text text-muted">Solo escribe aquí si deseas cambiarla (también desbloquea la cuenta).</div>
+                    <partial name="_IndicadorClave" model="(GestionAlmacenDLola.Helpers.PoliticaClaveOptions)ViewBag.Politica"
+                             view-data='new ViewDataDictionary(ViewData) { { "InputId", "claveEdit" } }' />
                 </div>
             </div>
             <div class="mt-4 d-flex gap-2">
